@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101a31">
+<title>PULSE — Organise ta journée</title>
+<style>
+:root{--bg:#0b1224;--panel:#141f38;--panel2:#1a2947;--cyan:#54d7e8;--white:#f4f7ff;--muted:#aab6d0;--line:#2b3b5d}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101d39,#090f1f);color:var(--white);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+header{padding:28px 20px 16px;max-width:760px;margin:auto}h1{font-size:34px;letter-spacing:3px;margin:0;color:var(--cyan)}header p{margin:6px 0;color:var(--muted)}
+main{max-width:760px;margin:auto;padding:8px 16px 100px}.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 12px 30px #0002}
+h2{font-size:20px;margin:0 0 14px}.stats{display:flex;gap:12px}.stat{flex:1;background:var(--panel2);padding:14px;border-radius:14px}.stat strong{display:block;font-size:26px;color:var(--cyan)}
+input,textarea{width:100%;border:1px solid var(--line);background:#0d1730;color:var(--white);border-radius:12px;padding:14px;font:inherit;margin:5px 0 10px}button{border:0;border-radius:12px;padding:13px 16px;background:var(--cyan);color:#08202a;font-weight:700;font-size:15px;cursor:pointer}.muted{color:var(--muted)}.task{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.task:last-child{border:0}.task span{flex:1;overflow-wrap:anywhere}.task.done span{text-decoration:line-through;color:var(--muted)}.task input{width:20px;margin:0}.delete{background:#34425f;color:white;padding:8px 11px}.tabs{position:fixed;bottom:0;left:0;right:0;background:#0b1224ee;border-top:1px solid var(--line);display:flex;justify-content:center;gap:8px;padding:10px}.tabs button{background:var(--panel2);color:var(--white);flex:1;max-width:170px}.tabs button.active{background:var(--cyan);color:#08202a}.hidden{display:none}.progress{height:9px;background:#293957;border-radius:9px;overflow:hidden}.progress div{height:100%;background:var(--cyan);width:0}
+</style>
+</head>
+<body>
+<header><h1>PULSE</h1><p>Une journée plus claire, un pas après l’autre.</p></header>
+<main>
+<section id="home" class="view">
+<div class="card"><h2>Bonjour 👋</h2><p class="muted">Prêt·e à organiser ta journée ? Ajoute tes tâches et avance à ton rythme.</p>
+<div class="stats"><div class="stat"><strong id="total">0</strong><small>Tâches</small></div><div class="stat"><strong id="done">0</strong><small>Terminées</small></div></div>
+<p class="muted">Progression</p><div class="progress"><div id="bar"></div></div></div>
+<div class="card"><h2>Ajouter une tâche</h2><input id="taskInput" placeholder="Ex. Réviser les maths"><button id="add">Ajouter à ma liste</button></div>
+<div class="card"><h2>À faire aujourd’hui</h2><div id="homeTasks"></div></div>
+</section>
+<section id="tasks" class="view hidden"><div class="card"><h2>Mes tâches</h2><div id="allTasks"></div></div></section>
+<section id="assistant" class="view hidden"><div class="card"><h2>Assistant PULSE</h2><p class="muted">Un petit conseil pour démarrer :</p><p id="advice">Ajoute tes tâches, puis commence par celle qui compte le plus. Tu peux avancer étape par étape !</p><button id="tip">Me donner un conseil</button></div><p class="muted">Cette version de démonstration fonctionne sans compte ni connexion à une IA.</p></section>
+<section id="settings" class="view hidden"><div class="card"><h2>Réglages</h2><p class="muted">Tes tâches sont enregistrées sur cet appareil dans ce navigateur.</p><button id="clear" class="delete">Effacer toutes les tâches</button></div></section>
+</main>
+<nav class="tabs"><button class="active" data-view="home">Accueil</button><button data-view="tasks">Tâches</button><button data-view="assistant">Assistant</button><button data-view="settings">Réglages</button></nav>
+<script>
+let tasks=JSON.parse(localStorage.getItem('pulse_tasks')||'[]');
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem('pulse_tasks',JSON.stringify(tasks));render()}
+function render(){
+ const total=tasks.length,done=tasks.filter(t=>t.done).length;
+ $('total').textContent=total;$('done').textContent=done;$('bar').style.width=(total?done/total*100:0)+'%';
+ const html=tasks.map((t,i)=>`<div class="task ${t.done?'done':''}"><input type="checkbox" ${t.done?'checked':''} data-check="${i}"><span>${escapeHtml(t.text)}</span><button class="delete" data-del="${i}">×</button></div>`).join('')||'<p class="muted">Aucune tâche pour le moment.</p>';
+ $('homeTasks').innerHTML=html;$('allTasks').innerHTML=html;
+ document.querySelectorAll('[data-check]').forEach(el=>el.onchange=()=>{tasks[+el.dataset.check].done=el.checked;save()});
+ document.querySelectorAll('[data-del]').forEach(el=>el.onclick=()=>{tasks.splice(+el.dataset.del,1);save()});
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('add').onclick=()=>{let v=$('taskInput').value.trim();if(v){tasks.push({text:v,done:false});$('taskInput').value='';save()}};
+$('taskInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('add').click()});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==b.dataset.view));});
+$('tip').onclick=()=>{let pending=tasks.find(t=>!t.done);$('advice').textContent=pending?'Commence par « '+pending.text+' », puis fais une petite pause quand tu as terminé.':'Ajoute une tâche simple et précise pour commencer. Pas besoin de tout faire d’un coup !'};
+$('clear').onclick=()=>{if(confirm('Effacer toutes les tâches ?')){tasks=[];save()}};
+render();
+</script>
+</body></html>
